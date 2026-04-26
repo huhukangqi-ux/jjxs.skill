@@ -1,0 +1,6 @@
+{
+  "name": "jj_agent",
+  "version": "1.0.0",
+  "description": "晋江文学城言情区 VIP金榜抓取工具，支持6大分区深度抓取、AI摘要生成、周报趋势分析。",
+  "skills_dir": "skills"
+}

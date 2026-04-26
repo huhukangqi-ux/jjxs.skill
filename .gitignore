@@ -1,0 +1,16 @@
+# 抓取数据（含个人Cookie）不上传
+data/*.json
+data/*.csv
+
+# Python 缓存
+__pycache__/
+*.pyc
+*.pyo
+
+# 本地配置（如有）
+.env
+config.local.py
+
+# IDE
+.vscode/
+.idea/
