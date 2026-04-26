@@ -1,12 +1,27 @@
 """
-用 Claude API 对小说简介生成约100字摘要。
+用百度千帆 ERNIE-Speed 对小说简介生成约100字摘要。
 包含：故事背景、人物设定、核心冲突、核心网络看点
 """
 
-import anthropic
+import os
 import time
+from pathlib import Path
+from openai import OpenAI
+from dotenv import load_dotenv
 
-CLIENT = anthropic.Anthropic()
+load_dotenv(Path(__file__).parent / ".env")
+
+_client = None
+
+def _get_client() -> OpenAI:
+    global _client
+    if _client is None:
+        _client = OpenAI(
+            api_key=os.environ.get("QIANFAN_API_KEY", ""),
+            base_url="https://qianfan.baidubce.com/v2",
+        )
+    return _client
+
 
 SYSTEM_PROMPT = (
     "你是一位专业的网文编辑，擅长用简洁有力的语言总结言情小说卖点。"
@@ -33,13 +48,16 @@ def summarize(novel: dict, retries: int = 2) -> str:
     )
     for attempt in range(retries + 1):
         try:
-            msg = CLIENT.messages.create(
-                model="claude-haiku-4-5-20251001",
+            resp = _get_client().chat.completions.create(
+                model="ernie-3.5-8k",
+                messages=[
+                    {"role": "system", "content": SYSTEM_PROMPT},
+                    {"role": "user",   "content": prompt},
+                ],
                 max_tokens=300,
-                system=SYSTEM_PROMPT,
-                messages=[{"role": "user", "content": prompt}],
+                temperature=0.7,
             )
-            return msg.content[0].text.strip()
+            return resp.choices[0].message.content.strip()
         except Exception as e:
             print(f"  [WARN] 摘要失败（第{attempt+1}次）: {e}")
             if attempt < retries:
@@ -47,12 +65,14 @@ def summarize(novel: dict, retries: int = 2) -> str:
     return ""
 
 
-def summarize_all(novels: list[dict], delay: float = 0.5) -> list[dict]:
+def summarize_all(novels: list[dict], delay: float = 0.3) -> list[dict]:
     """为列表中每本书添加 'summary' 字段。"""
     total = len(novels)
     for i, novel in enumerate(novels, 1):
         print(f"  [{i}/{total}] 生成摘要：《{novel['title']}》")
         novel["summary"] = summarize(novel)
+        if novel["summary"]:
+            print(f"    {novel['summary'][:40]}...")
         if i < total:
             time.sleep(delay)
     return novels
